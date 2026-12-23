@@ -39,6 +39,13 @@
 [ X402FairExchange Verified Execution & State Anchor ]
 ```
 
+### 🔐 Verification Flow
+
+1. The gateway issues an `HTTP 402` challenge containing the required payment parameters.
+2. The client signs an x402 receipt bound to those parameters on Kite Chain.
+3. The gateway validates the receipt header, checks the signature and expiry window, and only then executes the requested operation.
+4. Malformed or expired receipts are rejected before execution, keeping the state anchor consistent.
+
 ---
 
 ## 📦 Installation
@@ -91,7 +98,7 @@ Run the included unit test suite:
 npx ts-node test/engine.test.ts
 ```
 
-All core state transitions and x402 payment handshakes are fully covered with deterministic assertions.
+All core state transitions and x402 payment handshakes are fully covered with deterministic assertions, including rejection paths for malformed or expired receipt headers.
 
 ---
 
