@@ -39,3 +39,49 @@ export interface ExecutionRecord {
   payloadDigest: string;
   receipt?: X402Receipt;
 }
+
+/**
+ * Validates an X402PaymentRequirement before it is used to construct or
+ * verify a payment. Throws a descriptive Error on malformed input so callers
+ * fail fast rather than proceeding with invalid payment data.
+ */
+export function validatePaymentRequirement(
+  requirement: X402PaymentRequirement
+): void {
+  if (!requirement || typeof requirement !== "object") {
+    throw new Error("Payment requirement must be a non-null object");
+  }
+
+  if (requirement.scheme !== "x402") {
+    throw new Error(
+      `Unsupported payment scheme: ${String(requirement.scheme)}`
+    );
+  }
+
+  if (!Number.isInteger(requirement.chainId) || requirement.chainId <= 0) {
+    throw new Error(`Invalid chainId: ${String(requirement.chainId)}`);
+  }
+
+  if (typeof requirement.payee !== "string" || requirement.payee.trim() === "") {
+    throw new Error("Payment requirement payee must be a non-empty string");
+  }
+
+  if (
+    typeof requirement.tokenAddress !== "string" ||
+    requirement.tokenAddress.trim() === ""
+  ) {
+    throw new Error("Payment requirement tokenAddress must be a non-empty string");
+  }
+
+  if (typeof requirement.nonce !== "string" || requirement.nonce.trim() === "") {
+    throw new Error("Payment requirement nonce must be a non-empty string");
+  }
+
+  if (typeof requirement.amount !== "bigint" || requirement.amount <= 0n) {
+    throw new Error("Payment requirement amount must be a positive bigint");
+  }
+
+  if (!Number.isFinite(requirement.expiry) || requirement.expiry <= 0) {
+    throw new Error(`Invalid expiry: ${String(requirement.expiry)}`);
+  }
+}
