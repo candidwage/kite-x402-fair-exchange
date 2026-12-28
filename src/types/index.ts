@@ -85,3 +85,73 @@ export function validatePaymentRequirement(
     throw new Error(`Invalid expiry: ${String(requirement.expiry)}`);
   }
 }
+
+/**
+ * Edge-case assertions for validatePaymentRequirement.
+ *
+ * Kept colocated with the validator so regressions in the fail-fast guards
+ * are caught without requiring a separate test harness dependency.
+ */
+export function assertValidatePaymentRequirementEdgeCases(): void {
+  const valid: X402PaymentRequirement = {
+    scheme: "x402",
+    network: "kite-testnet",
+    chainId: 2368,
+    payee: "0x0000000000000000000000000000000000000001",
+    amount: 1n,
+    tokenAddress: "0x0000000000000000000000000000000000000002",
+    nonce: "nonce-1",
+    expiry: 1_700_000_000,
+  };
+
+  // Sanity check: a well-formed requirement must not throw.
+  validatePaymentRequirement(valid);
+
+  const invalidCases: Array<{
+    label: string;
+    mutate: (req: X402PaymentRequirement) => X402PaymentRequirement;
+  }> = [
+    {
+      label: "unsupported scheme",
+      mutate: (req) => ({ ...req, scheme: "x402-v2" as unknown as "x402" }),
+    },
+    {
+      label: "non-integer chainId",
+      mutate: (req) => ({ ...req, chainId: 2368.5 }),
+    },
+    {
+      label: "empty payee",
+      mutate: (req) => ({ ...req, payee: "   " }),
+    },
+    {
+      label: "empty tokenAddress",
+      mutate: (req) => ({ ...req, tokenAddress: "" }),
+    },
+    {
+      label: "empty nonce",
+      mutate: (req) => ({ ...req, nonce: "" }),
+    },
+    {
+      label: "zero amount",
+      mutate: (req) => ({ ...req, amount: 0n }),
+    },
+    {
+      label: "non-finite expiry",
+      mutate: (req) => ({ ...req, expiry: Number.NaN }),
+    },
+  ];
+
+  for (const { label, mutate } of invalidCases) {
+    let threw = false;
+    try {
+      validatePaymentRequirement(mutate({ ...valid }));
+    } catch (err) {
+      threw = err instanceof Error && err.message.length > 0;
+    }
+    if (!threw) {
+      throw new Error(
+        `validatePaymentRequirement did not reject invalid case: ${label}`
+      );
+    }
+  }
+}
