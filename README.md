@@ -41,10 +41,12 @@
 
 ### 🔐 Verification Flow
 
-1. The gateway issues an `HTTP 402` challenge containing the required payment parameters.
-2. The client signs an x402 receipt bound to those parameters on Kite Chain.
-3. The gateway validates the receipt header, checks the signature and expiry window, and only then executes the requested operation.
-4. Malformed or expired receipts are rejected before execution, keeping the state anchor consistent.
+1. The gateway issues an `HTTP 402` challenge containing the required payment parameters (amount, asset, recipient, and a unique nonce).
+2. The client signs an x402 receipt bound to those exact parameters on Kite Chain, producing a signature the gateway can verify against the challenge.
+3. The gateway validates the `X-Payment-Receipt` header, checks the signature against the expected signer and the receipt's expiry window, and only then executes the requested operation.
+4. Malformed, tampered, or expired receipts are rejected before execution, keeping the state anchor consistent and preventing unpaid work from being performed.
+
+> **Note:** Receipts are single-use and bound to the challenge nonce. Replaying a previously accepted receipt will be rejected by the gateway.
 
 ---
 
@@ -67,6 +69,11 @@ npm install
 import { X402FairExchange, X402PaymentHandler } from "@candidwage/kite-x402-fair-exchange";
 
 // 1. Configure the Agent
+//    - agentId: unique identifier for this agent in the KiteAI ecosystem
+//    - accountAddress: Kite Chain address that receives/settles payments
+//    - rpcEndpoint: Kite Testnet (eip155:2368) JSON-RPC endpoint
+//    - settlementThreshold: minimum amount (in base units) before settlement is attempted
+//    - timeoutMs: maximum time to wait for receipt verification / RPC calls
 const config = {
   agentId: "agent-alpha-01",
   accountAddress: "0xYourKiteAddress...",
@@ -76,10 +83,14 @@ const config = {
 };
 
 // 2. Initialize the Engine
+//    Pass the private key used to sign receipts. `initialize()` prepares the
+//    internal state anchor and must be awaited before processing operations.
 const engine = new X402FairExchange(config, process.env.AGENT_PRIVATE_KEY!);
 engine.initialize();
 
 // 3. Process an autonomous task
+//    `processOperation()` verifies the x402 receipt and returns a result
+//    containing a `payloadDigest` that anchors the executed work.
 const result = engine.processOperation({
   action: "agent_inference",
   parameters: { model: "deepseek-r1", context_window: 8192 }
