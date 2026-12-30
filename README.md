@@ -86,7 +86,7 @@ const config = {
 //    Pass the private key used to sign receipts. `initialize()` prepares the
 //    internal state anchor and must be awaited before processing operations.
 const engine = new X402FairExchange(config, process.env.AGENT_PRIVATE_KEY!);
-engine.initialize();
+await engine.initialize();
 
 // 3. Process an autonomous task
 //    `processOperation()` verifies the x402 receipt and returns a result
@@ -98,6 +98,14 @@ const result = engine.processOperation({
 
 console.log("Execution Digest:", result.payloadDigest);
 ```
+
+### 📝 Usage Notes
+
+* **Initialization order:** `initialize()` sets up the internal state anchor and must be awaited before the first `processOperation()` call. Calling `processOperation()` on an uninitialized engine will fail.
+* **`payloadDigest`:** A deterministic digest of the executed work. Persist it alongside your own records if you need to prove which operation a given receipt paid for.
+* **`settlementThreshold`:** Expressed in the asset's base units (e.g. wei). Accumulated balances below this value are not settled on-chain.
+* **`timeoutMs`:** Applies to both receipt verification and RPC calls; exceeding it rejects the operation rather than executing unpaid work.
+* **Receipt header:** Clients retry the request with `X-Payment-Receipt: <signature>`. Receipts are single-use and bound to the challenge nonce, so a new challenge must be requested for each operation.
 
 ---
 
