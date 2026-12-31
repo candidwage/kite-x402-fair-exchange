@@ -21,8 +21,28 @@ export class X402FairExchange {
   }
 
   public processOperation(payload: Record<string, unknown>, receipt?: X402Receipt): ExecutionRecord {
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new TypeError("[X402FairExchange] payload must be a non-null plain object");
+    }
+
+    if (receipt !== undefined && (receipt === null || typeof receipt !== "object")) {
+      throw new TypeError("[X402FairExchange] receipt must be an object when provided");
+    }
+
+    let payloadStr: string;
+    try {
+      payloadStr = JSON.stringify(payload);
+    } catch (err) {
+      throw new TypeError(
+        `[X402FairExchange] payload could not be serialized: ${err instanceof Error ? err.message : String(err)}`
+      );
+    }
+
+    if (payloadStr === undefined) {
+      throw new TypeError("[X402FairExchange] payload serialized to undefined");
+    }
+
     const id = `op_${crypto.randomBytes(8).toString("hex")}`;
-    const payloadStr = JSON.stringify(payload);
     const digest = crypto.createHash("sha256").update(payloadStr).digest("hex");
 
     const record: ExecutionRecord = {
@@ -38,6 +58,9 @@ export class X402FairExchange {
   }
 
   public getRecord(id: string): ExecutionRecord | undefined {
+    if (typeof id !== "string" || id.trim().length === 0) {
+      return undefined;
+    }
     return this.records.get(id);
   }
 
