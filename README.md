@@ -43,10 +43,12 @@
 
 1. The gateway issues an `HTTP 402` challenge containing the required payment parameters (amount, asset, recipient, and a unique nonce).
 2. The client signs an x402 receipt bound to those exact parameters on Kite Chain, producing a signature the gateway can verify against the challenge.
-3. The gateway validates the `X-Payment-Receipt` header, checks the signature against the expected signer and the receipt's expiry window, and only then executes the requested operation.
+3. The gateway validates the `X-Payment-Receipt` header — presence, signature against the expected signer, and the receipt's expiry window — and only then executes the requested operation.
 4. Malformed, tampered, or expired receipts are rejected before execution, keeping the state anchor consistent and preventing unpaid work from being performed.
 
 > **Note:** Receipts are single-use and bound to the challenge nonce. Replaying a previously accepted receipt will be rejected by the gateway.
+
+> **Note:** A missing or malformed `X-Payment-Receipt` header is rejected before any execution occurs, so no unpaid work is performed.
 
 ---
 
@@ -105,7 +107,7 @@ console.log("Execution Digest:", result.payloadDigest);
 * **`payloadDigest`:** A deterministic digest of the executed work. Persist it alongside your own records if you need to prove which operation a given receipt paid for.
 * **`settlementThreshold`:** Expressed in the asset's base units (e.g. wei). Accumulated balances below this value are not settled on-chain.
 * **`timeoutMs`:** Applies to both receipt verification and RPC calls; exceeding it rejects the operation rather than executing unpaid work.
-* **Receipt header:** Clients retry the request with `X-Payment-Receipt: <signature>`. Receipts are single-use and bound to the challenge nonce, so a new challenge must be requested for each operation.
+* **Receipt header:** Clients retry the request with `X-Payment-Receipt: <signature>`. Receipts are single-use and bound to the challenge nonce, so a new challenge must be requested for each operation. A missing or malformed header is rejected before execution.
 
 ---
 
